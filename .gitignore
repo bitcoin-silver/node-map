@@ -1,0 +1,16 @@
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Note: rpc.json is included because it's needed for GitHub Pages
+# Make sure your RPC endpoint has proper authentication
