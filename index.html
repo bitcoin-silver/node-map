@@ -1,349 +1,368 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/png" href="/logo.png" />
-    <title>BitcoinSilver Node Map</title>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <style>
-      :root {
-        --primary: #c0c0c0;
-        --secondary: #808080;
-        --bg: #0a0e14;
-        --card-bg: #151a23;
-        --text: #e6e6e6;
-        --text-light: #a0a0a0;
-        --border: #2a3441;
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="/logo.png" />
+  <title>BitcoinSilver Node Map</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --primary: #c0c0c0;
+      --secondary: #808080;
+      --bg: #0a0e14;
+      --card-bg: #151a23;
+      --text: #e6e6e6;
+      --text-light: #a0a0a0;
+      --border: #2a3441;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #303030 0%, #1a1a1a 100%);
+      padding: 2rem 1rem;
+      text-align: center;
+      border-bottom: 2px solid var(--primary);
+    }
+
+    .header h1 {
+      font-size: 2.5rem;
+      margin-bottom: 0.5rem;
+      background: linear-gradient(135deg, var(--primary) 0%, #ffffff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .header p {
+      color: var(--text-light);
+      font-size: 1.1rem;
+    }
+
+    .map-container {
+      max-width: 1600px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+
+    .map-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-box {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      text-align: center;
+      transition: transform 0.2s ease;
+    }
+
+    .stat-box:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+    }
+
+    .stat-box-value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 0.5rem;
+    }
+
+    .stat-box-label {
+      color: var(--text-light);
+      font-size: 0.9rem;
+    }
+
+    .map-wrapper {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+    }
+
+    #node-map {
+      height: 600px;
+      width: 100%;
+      background: #0b0f14;
+    }
+
+    .loading-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(10, 14, 20, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .loading-content {
+      text-align: center;
+    }
+
+    .spinner {
+      border: 3px solid var(--border);
+      border-top: 3px solid var(--primary);
+      border-radius: 50%;
+      width: 50px;
+      height: 50px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 1rem;
+    }
+
+    @keyframes spin {
+      0% {
+        transform: rotate(0deg);
       }
 
-      * {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
+      100% {
+        transform: rotate(360deg);
+      }
+    }
+
+    .custom-marker {
+      background: radial-gradient(circle, #ffffff 0%, var(--primary) 60%);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      box-shadow: 0 0 8px rgba(192, 192, 192, 0.4);
+      transition: box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    .custom-marker:hover {
+      box-shadow: 0 0 20px rgba(192, 192, 192, 0.8), 0 0 40px rgba(255, 255, 255, 0.5);
+      transform: scale(1.2);
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        box-shadow: 0 0 20px rgba(192, 192, 192, 0.8), 0 0 40px rgba(255, 255, 255, 0.5);
+        transform: scale(1.2);
       }
 
-      body {
-        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-        background: var(--bg);
-        color: var(--text);
-        overflow-x: hidden;
+      50% {
+        box-shadow: 0 0 30px rgba(192, 192, 192, 1.0), 0 0 60px rgba(255, 255, 255, 0.7);
+        transform: scale(1.35);
       }
+    }
 
-      .header {
-        background: linear-gradient(135deg, #303030 0%, #1a1a1a 100%);
-        padding: 2rem 1rem;
-        text-align: center;
-        border-bottom: 2px solid var(--primary);
-      }
+    .leaflet-popup-content-wrapper {
+      background: var(--card-bg);
+      color: var(--text);
+      border: 1px solid var(--primary);
+      border-radius: 8px;
+    }
 
-      .header h1 {
-        font-size: 2.5rem;
-        margin-bottom: 0.5rem;
-        background: linear-gradient(135deg, var(--primary) 0%, #ffffff 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-      }
+    .popup-header {
+      font-weight: 700;
+      font-size: 1.1rem;
+      margin-bottom: 0.75rem;
+      color: var(--primary);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.5rem;
+    }
 
-      .header p {
-        color: var(--text-light);
-        font-size: 1.1rem;
-      }
+    .popup-stat {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.25rem 0;
+      font-size: 0.9rem;
+    }
 
-      .map-container {
-        max-width: 1600px;
-        margin: 2rem auto;
-        padding: 0 1rem;
-      }
+    .popup-stat-label {
+      color: var(--text-light);
+    }
 
-      .map-stats {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-        gap: 1rem;
-        margin-bottom: 2rem;
-      }
+    .popup-stat-value {
+      color: var(--text);
+      font-weight: 600;
+    }
 
-      .stat-box {
-        background: var(--card-bg);
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        padding: 1.5rem;
-        text-align: center;
-        transition: transform 0.2s ease;
-      }
+    .footer {
+      text-align: center;
+      padding: 2rem 1rem;
+      color: var(--text-light);
+      border-top: 1px solid var(--border);
+      margin-top: 2rem;
+    }
 
-      .stat-box:hover {
-        transform: translateY(-2px);
-        border-color: var(--primary);
-      }
-
-      .stat-box-value {
-        font-size: 2rem;
-        font-weight: 700;
-        color: var(--primary);
-        margin-bottom: 0.5rem;
-      }
-
-      .stat-box-label {
-        color: var(--text-light);
-        font-size: 0.9rem;
-      }
-
-      .map-wrapper {
-        background: var(--card-bg);
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        overflow: hidden;
-        position: relative;
-        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
-      }
-
+    @media (max-width: 768px) {
       #node-map {
-        height: 600px;
-        width: 100%;
-        background: #0b0f14;
+        height: 400px;
       }
+    }
+  </style>
+</head>
 
-      .loading-overlay {
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: rgba(10, 14, 20, 0.9);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        z-index: 1000;
-      }
+<body>
+  <div class="header">
+    <h1>🌐 BitcoinSilver Node Map</h1>
+    <p>Real-time global distribution of BitcoinSilver network nodes</p>
+  </div>
 
-      .loading-content {
-        text-align: center;
-      }
-
-      .spinner {
-        border: 3px solid var(--border);
-        border-top: 3px solid var(--primary);
-        border-radius: 50%;
-        width: 50px;
-        height: 50px;
-        animation: spin 1s linear infinite;
-        margin: 0 auto 1rem;
-      }
-
-      @keyframes spin {
-        0% { transform: rotate(0deg); }
-        100% { transform: rotate(360deg); }
-      }
-
-      .custom-marker {
-        background: linear-gradient(135deg, var(--primary) 0%, #ffffff 100%);
-        border: 3px solid rgba(255, 255, 255, 0.3);
-        border-radius: 50%;
-        box-shadow: 0 0 15px rgba(192, 192, 192, 0.6), 0 0 30px rgba(255, 255, 255, 0.4);
-        animation: pulse 2s infinite;
-      }
-
-      @keyframes pulse {
-        0%, 100% {
-          box-shadow: 0 0 15px rgba(192, 192, 192, 0.6), 0 0 30px rgba(255, 255, 255, 0.4);
-          transform: scale(1);
-        }
-        50% {
-          box-shadow: 0 0 25px rgba(192, 192, 192, 0.8), 0 0 50px rgba(255, 255, 255, 0.6);
-          transform: scale(1.1);
-        }
-      }
-
-      .leaflet-popup-content-wrapper {
-        background: var(--card-bg);
-        color: var(--text);
-        border: 1px solid var(--primary);
-        border-radius: 8px;
-      }
-
-      .popup-header {
-        font-weight: 700;
-        font-size: 1.1rem;
-        margin-bottom: 0.75rem;
-        color: var(--primary);
-        border-bottom: 1px solid var(--border);
-        padding-bottom: 0.5rem;
-      }
-
-      .popup-stat {
-        display: flex;
-        justify-content: space-between;
-        padding: 0.25rem 0;
-        font-size: 0.9rem;
-      }
-
-      .popup-stat-label {
-        color: var(--text-light);
-      }
-
-      .popup-stat-value {
-        color: var(--text);
-        font-weight: 600;
-      }
-
-      .footer {
-        text-align: center;
-        padding: 2rem 1rem;
-        color: var(--text-light);
-        border-top: 1px solid var(--border);
-        margin-top: 2rem;
-      }
-
-      @media (max-width: 768px) {
-        #node-map {
-          height: 400px;
-        }
-      }
-    </style>
-  </head>
-  <body>
-    <div class="header">
-      <h1>🌐 BitcoinSilver Node Map</h1>
-      <p>Real-time global distribution of BitcoinSilver network nodes</p>
-    </div>
-
-    <div class="map-container">
-      <div class="map-stats">
-        <div class="stat-box">
-          <div class="stat-box-value" id="total-nodes">-</div>
-          <div class="stat-box-label">Total Nodes</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-box-value" id="total-countries">-</div>
-          <div class="stat-box-label">Countries</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-box-value" id="avg-ping">-</div>
-          <div class="stat-box-label">Avg Ping (ms)</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-box-value" id="network-version">-</div>
-          <div class="stat-box-label">Network Version</div>
-        </div>
+  <div class="map-container">
+    <div class="map-stats">
+      <div class="stat-box">
+        <div class="stat-box-value" id="total-nodes">-</div>
+        <div class="stat-box-label">Total Nodes</div>
       </div>
-
-      <div class="map-wrapper">
-        <div id="node-map"></div>
-        <div class="loading-overlay" id="loading-overlay">
-          <div class="loading-content">
-            <div class="spinner"></div>
-            <p>Loading node data...</p>
-          </div>
-        </div>
+      <div class="stat-box">
+        <div class="stat-box-value" id="total-countries">-</div>
+        <div class="stat-box-label">Countries</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-box-value" id="avg-ping">-</div>
+        <div class="stat-box-label">Avg Ping (ms)</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-box-value" id="network-version">-</div>
+        <div class="stat-box-label">Network Version</div>
       </div>
     </div>
 
-    <div class="footer">
-      <p>&copy; <script>document.write(new Date().getFullYear())</script> BitcoinSilver Network. Node map updates every 30 seconds.</p>
+    <div class="map-wrapper">
+      <div id="node-map"></div>
+      <div class="loading-overlay" id="loading-overlay">
+        <div class="loading-content">
+          <div class="spinner"></div>
+          <p>Loading node data...</p>
+        </div>
+      </div>
     </div>
+  </div>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script>
-      // CHANGE THIS TO YOUR BACKEND URL
-      const API_URL = 'https://btcs-vps13.duckdns.org/api/peers';
+  <div class="footer">
+    <p>&copy;
+      <script>document.write(new Date().getFullYear())</script> BitcoinSilver Network. Node map updates every 30
+      seconds.
+    </p>
+  </div>
 
-      let map;
-      let markers = [];
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // CHANGE THIS TO YOUR BACKEND URL
+    const API_URL = 'https://btcs-vps13.duckdns.org/api/peers';
 
-      // Initialize map
-      function initMap() {
-        map = L.map('node-map', {
-          center: [30, 0],
-          zoom: 2,
-          minZoom: 2,
-          maxZoom: 8,
-          worldCopyJump: true
-        });
+    let map;
+    let markers = [];
 
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-          subdomains: 'abcd',
-          maxZoom: 20
-        }).addTo(map);
-      }
+    // Initialize map
+    function initMap() {
+      map = L.map('node-map', {
+        center: [30, 0],
+        zoom: 2,
+        minZoom: 2,
+        maxZoom: 8,
+        worldCopyJump: true
+      });
 
-      // Add markers to map
-      function addPeerMarkers(peers) {
-        // Clear existing markers
-        markers.forEach(marker => map.removeLayer(marker));
-        markers = [];
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+        subdomains: 'abcd',
+        maxZoom: 20
+      }).addTo(map);
+    }
 
-        // Track coordinates to offset duplicates
-        const coordCounts = {};
+    // Add markers to map
+    function addPeerMarkers(peers) {
+      // Clear existing markers
+      markers.forEach(marker => map.removeLayer(marker));
+      markers = [];
 
-        peers.forEach(peer => {
-          if (!peer.lat || !peer.lon) return;
+      // Track coordinates to offset duplicates
+      const coordCounts = {};
 
-          let coords = [peer.lat, peer.lon];
+      peers.forEach(peer => {
+        if (!peer.lat || !peer.lon) return;
 
-          // Offset duplicate coordinates
-          const coordKey = `${coords[0].toFixed(4)},${coords[1].toFixed(4)}`;
-          if (coordCounts[coordKey]) {
-            const index = coordCounts[coordKey];
-            const angle = (index * 360 / 8) * (Math.PI / 180);
-            const offset = 0.15; // Degrees offset
+        let coords = [peer.lat, peer.lon];
 
-            // Adjust longitude offset based on latitude to create proper circles
-            const latRad = coords[0] * (Math.PI / 180);
-            const lonAdjustment = Math.cos(latRad) || 0.001; // Avoid division by zero at poles
+        // Offset duplicate coordinates
+        const coordKey = `${coords[0].toFixed(4)},${coords[1].toFixed(4)}`;
+        if (coordCounts[coordKey]) {
+          const index = coordCounts[coordKey];
+          const angle = (index * 360 / 8) * (Math.PI / 180);
+          const offset = 0.15; // Degrees offset
 
-            coords = [
-              coords[0] + (offset * Math.cos(angle)),
-              coords[1] + (offset * Math.sin(angle) / lonAdjustment)
-            ];
-            coordCounts[coordKey]++;
-          } else {
-            coordCounts[coordKey] = 1;
-          }
+          // Adjust longitude offset based on latitude to create proper circles
+          const latRad = coords[0] * (Math.PI / 180);
+          const lonAdjustment = Math.cos(latRad) || 0.001; // Avoid division by zero at poles
 
-          // Extract IP address from addr (format: "ip:port")
-          let ip = 'N/A';
-          if (peer.addr) {
-            if (peer.addr.startsWith('[')) {
-              // IPv6: [ip]:port
-              const endBracket = peer.addr.indexOf(']');
-              if (endBracket !== -1) {
-                ip = peer.addr.substring(1, endBracket);
-              }
-            } else {
-              // IPv4: ip:port
-              ip = peer.addr.split(':')[0];
+          coords = [
+            coords[0] + (offset * Math.cos(angle)),
+            coords[1] + (offset * Math.sin(angle) / lonAdjustment)
+          ];
+          coordCounts[coordKey]++;
+        } else {
+          coordCounts[coordKey] = 1;
+        }
+
+        // Extract IP address from addr (format: "ip:port")
+        let ip = 'N/A';
+        if (peer.addr) {
+          if (peer.addr.startsWith('[')) {
+            // IPv6: [ip]:port
+            const endBracket = peer.addr.indexOf(']');
+            if (endBracket !== -1) {
+              ip = peer.addr.substring(1, endBracket);
             }
+          } else {
+            // IPv4: ip:port
+            ip = peer.addr.split(':')[0];
           }
+        }
 
-          // Determine IPv4/IPv6
-          const ipType = peer.network === 'ipv6' ? 'IPv6' : 'IPv4';
-          // const label = `[${ip}:${ipType}]`;
+        // Determine IPv4/IPv6
+        const ipType = peer.network === 'ipv6' ? 'IPv6' : 'IPv4';
+        // const label = `[${ip}:${ipType}]`;
 
-          // Create marker
-          const markerSize = 20;
-          const marker = L.marker(coords, {
-            icon: L.divIcon({
-              className: 'custom-div-icon',
-              html: `
+        // Create marker
+        const markerSize = 20;
+        const marker = L.marker(coords, {
+          icon: L.divIcon({
+            className: 'custom-div-icon',
+            html: `
                 <div class="custom-marker" style="width: ${markerSize}px; height: ${markerSize}px;"></div>
               `,
-              // html: `
-              //   <div style="display: flex; align-items: center; white-space: nowrap;">
-              //     <div class="custom-marker" style="width: ${markerSize}px; height: ${markerSize}px;"></div>
-              //     <span style="margin-left: 8px; font-size: 11px; font-weight: 600; color: var(--primary); background: rgba(0,0,0,0.7); padding: 2px 6px; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.3);">${label}</span>
-              //   </div>
-              // `,
-              iconSize: [markerSize, markerSize],
-              iconAnchor: [markerSize / 2, markerSize / 2]
-            })
-          });
+            // html: `
+            //   <div style="display: flex; align-items: center; white-space: nowrap;">
+            //     <div class="custom-marker" style="width: ${markerSize}px; height: ${markerSize}px;"></div>
+            //     <span style="margin-left: 8px; font-size: 11px; font-weight: 600; color: var(--primary); background: rgba(0,0,0,0.7); padding: 2px 6px; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.3);">${label}</span>
+            //   </div>
+            // `,
+            iconSize: [markerSize, markerSize],
+            iconAnchor: [markerSize / 2, markerSize / 2]
+          })
+        });
 
-          // Create popup
-          const ping = peer.pingtime ? (peer.pingtime * 1000).toFixed(0) : 'N/A';
-          const popupContent = `
+        // Create popup
+        const ping = peer.pingtime ? (peer.pingtime * 1000).toFixed(0) : 'N/A';
+        const popupContent = `
             <div class="popup-header">${peer.addr || 'Unknown'}</div>
             <div class="popup-body">
               <div class="popup-stat">
@@ -365,72 +384,73 @@
             </div>
           `;
 
-          marker.bindPopup(popupContent, { maxWidth: 300 });
-          marker.addTo(map);
-          markers.push(marker);
-        });
+        marker.bindPopup(popupContent, { maxWidth: 300 });
+        marker.addTo(map);
+        markers.push(marker);
+      });
 
-        document.getElementById('loading-overlay').style.display = 'none';
-      }
+      document.getElementById('loading-overlay').style.display = 'none';
+    }
 
-      // Load and display peers
-      async function loadPeers() {
-        try {
-          const response = await fetch(API_URL);
-          const data = await response.json();
-          const peers = data.peers || [];
+    // Load and display peers
+    async function loadPeers() {
+      try {
+        const response = await fetch(API_URL);
+        const data = await response.json();
+        const peers = data.peers || [];
 
-          // Update stats
-          const countries = new Set(peers.filter(p => p.countryCode).map(p => p.countryCode));
-          const avgPing = peers.length > 0
-            ? (peers.reduce((sum, p) => sum + (p.pingtime || 0), 0) / peers.length * 1000).toFixed(0)
-            : 0;
+        // Update stats
+        const countries = new Set(peers.filter(p => p.countryCode).map(p => p.countryCode));
+        const avgPing = peers.length > 0
+          ? (peers.reduce((sum, p) => sum + (p.pingtime || 0), 0) / peers.length * 1000).toFixed(0)
+          : 0;
 
-          const versions = peers.map(p => {
-            if (p.subver) {
-              const match = p.subver.match(/:([\d.]+)/);
-              return match ? match[1] : null;
-            }
-            return null;
-          }).filter(Boolean);
+        const versions = peers.map(p => {
+          if (p.subver) {
+            const match = p.subver.match(/:([\d.]+)/);
+            return match ? match[1] : null;
+          }
+          return null;
+        }).filter(Boolean);
 
-          const mostCommonVersion = versions.length > 0 ? versions.sort((a, b) =>
-            versions.filter(v => v === a).length - versions.filter(v => v === b).length
-          ).pop() : 'N/A';
+        const mostCommonVersion = versions.length > 0 ? versions.sort((a, b) =>
+          versions.filter(v => v === a).length - versions.filter(v => v === b).length
+        ).pop() : 'N/A';
 
-          document.getElementById('total-nodes').textContent = peers.length;
-          document.getElementById('total-countries').textContent = countries.size;
-          document.getElementById('avg-ping').textContent = avgPing;
-          document.getElementById('network-version').textContent = mostCommonVersion;
+        document.getElementById('total-nodes').textContent = peers.length;
+        document.getElementById('total-countries').textContent = countries.size;
+        document.getElementById('avg-ping').textContent = avgPing;
+        document.getElementById('network-version').textContent = mostCommonVersion;
 
-          if (peers.length > 0) {
-            addPeerMarkers(peers);
-          } else {
-            document.getElementById('loading-overlay').innerHTML = `
+        if (peers.length > 0) {
+          addPeerMarkers(peers);
+        } else {
+          document.getElementById('loading-overlay').innerHTML = `
               <div class="loading-content">
                 <p>No active nodes found</p>
               </div>
             `;
-          }
-        } catch (error) {
-          console.error('Error loading peers:', error);
-          document.getElementById('loading-overlay').innerHTML = `
+        }
+      } catch (error) {
+        console.error('Error loading peers:', error);
+        document.getElementById('loading-overlay').innerHTML = `
             <div class="loading-content">
               <p style="color: #ff4444;">Failed to load node data</p>
               <p style="font-size: 0.9rem;">${error.message}</p>
             </div>
           `;
-        }
       }
+    }
 
-      // Initialize
-      document.addEventListener('DOMContentLoaded', async () => {
-        initMap();
-        await loadPeers();
+    // Initialize
+    document.addEventListener('DOMContentLoaded', async () => {
+      initMap();
+      await loadPeers();
 
-        // Auto-refresh every 30 seconds
-        setInterval(loadPeers, 30000);
-      });
-    </script>
-  </body>
+      // Auto-refresh every 30 seconds
+      setInterval(loadPeers, 30000);
+    });
+  </script>
+</body>
+
 </html>
