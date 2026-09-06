@@ -405,22 +405,21 @@
           ? (peers.reduce((sum, p) => sum + (p.pingtime || 0), 0) / peers.length * 1000).toFixed(0)
           : 0;
 
-        const versions = peers.map(p => {
-          if (p.subver) {
-            const match = p.subver.match(/:([\d.]+)/);
-            return match ? match[1] : null;
-          }
-          return null;
-        }).filter(Boolean);
-
-        const mostCommonVersion = versions.length > 0 ? versions.sort((a, b) =>
-          versions.filter(v => v === a).length - versions.filter(v => v === b).length
-        ).pop() : 'N/A';
+        const versionCounts = {};
+        peers.forEach(p => {
+          const v = p.subver || 'N/A';
+          versionCounts[v] = (versionCounts[v] || 0) + 1;
+        });
+        const mostCommonSubver = Object.keys(versionCounts).reduce(
+          (best, v) => (versionCounts[v] > (versionCounts[best] || 0) ? v : best),
+          'N/A'
+        );
+        const commonVersion = peers.length > 0 ? mostCommonSubver.replace(/\//g, ' ').trim() : 'N/A';
 
         document.getElementById('total-nodes').textContent = peers.length;
         document.getElementById('total-countries').textContent = countries.size;
         document.getElementById('avg-ping').textContent = avgPing;
-        document.getElementById('network-version').textContent = mostCommonVersion;
+        document.getElementById('network-version').textContent = commonVersion.split(' ')[0] || 'N/A';
 
         if (peers.length > 0) {
           addPeerMarkers(peers);
